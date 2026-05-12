@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Verification System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Poppins', sans-serif; }
+        .hero-section { background: #003566; color: white; padding: 60px 0; }
+        #certificate-container { display: none; }
+        
+        /* Certificate Styling */
+        #certificate-render {
+            width: 800px;
+            height: 600px;
+            padding: 40px;
+            background: white;
+            border: 15px solid #003566;
+            position: relative;
+            margin: 20px auto;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        .cert-title { font-family: 'Playfair Display', serif; font-size: 50px; color: #003566; }
+        .cert-name { font-size: 35px; font-weight: bold; border-bottom: 2px solid #333; display: inline-block; padding: 0 20px; }
+    </style>
+</head>
+<body>
+
+<div class="hero-section text-center">
+    <h1>Verify Your Internship</h1>
+    <p>Enter your unique Certificate ID to view and download your achievement.</p>
+</div>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="input-group mb-3 shadow-sm">
+                <input type="text" id="certIdInput" class="form-control form-control-lg" placeholder="e.g. CERT12345">
+                <button class="btn btn-primary btn-lg" onclick="searchCertificate()">Search</button>
+            </div>
+            <div id="error-msg" class="text-danger text-center"></div>
+        </div>
+    </div>
+
+    <div id="certificate-container" class="mt-5 text-center">
+        <h3>Certificate Found!</h3>
+        <hr>
+        <div id="certificate-render">
+            <div class="cert-title">Certificate of Internship</div>
+            <p class="mt-4">This is to certify that</p>
+            <div class="cert-name" id="display-name">John Doe</div>
+            <p class="mt-4">has successfully completed an internship in the domain of</p>
+            <h4 id="display-domain">Web Development</h4>
+            <p>from <span id="display-start">01/01/2026</span> to <span id="display-end">01/03/2026</span></p>
+            <div class="mt-5">
+                <small>Certificate ID: <span id="display-id">CERT12345</span></small>
+            </div>
+        </div>
+        <button class="btn btn-success btn-lg mt-3" onclick="downloadPDF()">Download PDF</button>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+    const { jsPDF } = window.jspdf;
+
+    async function searchCertificate() {
+        const id = document.getElementById('certIdInput').value;
+        const container = document.getElementById('certificate-container');
+        const error = document.getElementById('error-msg');
+
+        // Logic: Fetch from Backend (Placeholders for now)
+        try {
+            const response = await fetch(`http://localhost:5000/api/certificates/${id}`);
+            const data = await response.json();
+
+            if (response.ok) {
+                document.getElementById('display-name').innerText = data.studentName;
+                document.getElementById('display-domain').innerText = data.internshipDomain;
+                document.getElementById('display-start').innerText = new Date(data.startDate).toLocaleDateString();
+                document.getElementById('display-end').innerText = new Date(data.endDate).toLocaleDateString();
+                document.getElementById('display-id').innerText = data.certificateId;
+                
+                container.style.display = 'block';
+                error.innerText = "";
+            } else {
+                error.innerText = "Certificate not found. Please check the ID.";
+                container.style.display = 'none';
+            }
+        } catch (err) {
+            error.innerText = "Server not connected. (Ensure backend is running)";
+        }
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('certificate-render');
+        html2canvas(element).then((canvas) => {
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('l', 'px', [800, 600]);
+            pdf.addImage(imgData, 'PNG', 0, 0, 800, 600);
+            pdf.save(`Certificate_${document.getElementById('display-id').innerText}.pdf`);
+        });
+    }
+</script>
+</body>
+</html>
